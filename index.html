@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Noida Cabs - Premium Taxi Service in Greater Noida</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+            background: #000;
+            color: #fff;
+        }
+
+        /* ── Particle Canvas ── */
+        #particle-canvas {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100vh;
+            z-index: 0; pointer-events: none;
+        }
+        .content-wrapper { position: relative; z-index: 1; }
+
+        /* ── 3D Car ── */
+        .car-3d-container {
+            position: absolute; right: 50px; top: 50%;
+            transform: translateY(-50%);
+            width: 580px; height: 580px;
+            perspective: 2000px; transform-style: preserve-3d;
+        }
+        .car-3d-showcase {
+            width: 100%; height: 100%;
+            position: relative; transform-style: preserve-3d;
+            animation: float3d 6s ease-in-out infinite;
+        }
+        @keyframes float3d {
+            0%,100% { transform: translateY(0) rotateY(-10deg) rotateX(5deg); }
+            50%      { transform: translateY(-30px) rotateY(10deg) rotateX(-5deg); }
+        }
+        .car-image-wrapper { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+        .car-image-3d {
+            width: 100%; height: auto;
+            filter: drop-shadow(0 30px 80px rgba(255,165,0,.6)) drop-shadow(0 0 40px rgba(255,215,0,.4));
+            transform: scale(1.1); transition: all .5s ease;
+        }
+        .car-3d-showcase:hover .car-image-3d {
+            transform: scale(1.15) translateZ(50px);
+            filter: drop-shadow(0 40px 100px rgba(255,165,0,.8)) drop-shadow(0 0 60px rgba(255,215,0,.6));
+        }
+        .platform-3d {
+            position: absolute; bottom: 50px; left: 50%;
+            transform: translateX(-50%) perspective(1000px) rotateX(75deg);
+            width: 480px; height: 480px;
+            background: radial-gradient(circle, rgba(255,165,0,.3) 0%, transparent 70%);
+            border-radius: 50%;
+            animation: rotatePlatform 20s linear infinite;
+            box-shadow: 0 0 60px rgba(255,165,0,.4), inset 0 0 40px rgba(255,215,0,.2);
+        }
+        @keyframes rotatePlatform {
+            0%   { transform: translateX(-50%) perspective(1000px) rotateX(75deg) rotateZ(0deg); }
+            100% { transform: translateX(-50%) perspective(1000px) rotateX(75deg) rotateZ(360deg); }
+        }
+        .platform-grid {
+            position: absolute; bottom: 50px; left: 50%;
+            transform: translateX(-50%) perspective(1000px) rotateX(75deg);
+            width: 480px; height: 480px;
+            background-image:
+                repeating-linear-gradient(0deg,   rgba(255,165,0,.3) 0px, transparent 1px, transparent 25px),
+                repeating-linear-gradient(90deg,  rgba(255,165,0,.3) 0px, transparent 1px, transparent 25px);
+            border-radius: 50%;
+            animation: rotatePlatform 25s linear infinite reverse;
+        }
+
+        /* ── Car Info Badge ── */
+        .car-info-badge {
+            position: absolute; bottom: 80px; right: 80px;
+            background: rgba(10,10,20,.95); backdrop-filter: blur(20px);
+            border: 2px solid rgba(255,140,0,.4); border-radius: 24px;
+            padding: 24px; z-index: 10;
+            animation: slideInRight 1s ease;
+            box-shadow: 0 20px 60px rgba(0,0,0,.5);
+        }
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(100px); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+
+        /* ── Glassmorphism ── */
+        .glass {
+            background: rgba(255,255,255,.05); backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,.1); box-shadow: 0 8px 32px rgba(0,0,0,.3);
+        }
+        .glass-orange {
+            background: rgba(255,140,0,.1); backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,140,0,.2);
+        }
+
+        /* ── Gradient Text ── */
+        .gradient-text {
+            background: linear-gradient(135deg, #ff8c00, #ffd700, #ff6b00);
+            background-size: 200% 200%;
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            animation: gradientShift 4s ease infinite;
+        }
+        @keyframes gradientShift {
+            0%,100% { background-position: 0% 50%; }
+            50%      { background-position: 100% 50%; }
+        }
+
+        /* ── 3D Button ── */
+        .btn-3d {
+            background: linear-gradient(145deg, #ff8c00, #ffa500);
+            border: none; padding: 14px 32px; border-radius: 50px;
+            color: #fff; font-weight: 700; font-size: 15px;
+            cursor: pointer; position: relative; overflow: hidden;
+            transform-style: preserve-3d;
+            transition: all .4s cubic-bezier(.175,.885,.32,1.275);
+            box-shadow: 0 10px 30px rgba(255,140,0,.4), inset 0 1px 0 rgba(255,255,255,.3), 0 0 20px rgba(255,140,0,.3);
+            display: inline-flex; align-items: center; gap: 8px;
+        }
+        .btn-3d::before {
+            content: ''; position: absolute; top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,.4), transparent);
+            transition: left .5s;
+        }
+        .btn-3d:hover::before { left: 100%; }
+        .btn-3d:hover {
+            transform: translateY(-4px) scale(1.04);
+            box-shadow: 0 20px 50px rgba(255,140,0,.6), inset 0 1px 0 rgba(255,255,255,.4), 0 0 40px rgba(255,140,0,.5);
+        }
+
+        /* ── WhatsApp Button ── */
+        .btn-wa {
+            background: linear-gradient(135deg, #25D366, #128C7E);
+            border: none; padding: 14px 28px; border-radius: 50px;
+            color: #fff; font-weight: 700; font-size: 15px;
+            cursor: pointer; text-decoration: none;
+            display: inline-flex; align-items: center; gap: 10px;
+            box-shadow: 0 8px 24px rgba(37,211,102,.4);
+            transition: all .3s ease;
+        }
+        .btn-wa:hover { transform: translateY(-3px); box-shadow: 0 14px 36px rgba(37,211,102,.6); }
+
+        /* WhatsApp SVG icon inline */
+        .wa-svg { width: 22px; height: 22px; fill: #fff; flex-shrink: 0; }
+
+        /* ── Call Button ── */
+        .btn-call {
+            background: rgba(255,255,255,.08); backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,.2); padding: 14px 28px;
+            border-radius: 50px; color: #fff; font-weight: 700; font-size: 15px;
+            cursor: pointer; text-decoration: none;
+            display: inline-flex; align-items: center; gap: 10px;
+            transition: all .3s ease;
+        }
+        .btn-call:hover { background: rgba(255,140,0,.2); border-color: #ff8c00; }
+
+        /* ── 3D Card ── */
+        .card-3d {
+            background: rgba(20,20,30,.8); backdrop-filter: blur(15px);
+            border-radius: 24px; padding: 30px;
+            transform-style: preserve-3d; transition: all .5s ease;
+            border: 1px solid rgba(255,140,0,.2);
+            position: relative; overflow: hidden;
+        }
+        .card-3d::before {
+            content: ''; position: absolute; top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(255,140,0,.1) 0%, transparent 70%);
+            opacity: 0; transition: opacity .5s;
+        }
+        .card-3d:hover::before { opacity: 1; }
+        .card-3d:hover {
+            transform: translateY(-16px) rotateX(4deg);
+            box-shadow: 0 30px 60px rgba(255,140,0,.3), 0 0 40px rgba(255,140,0,.2);
+            border-color: #ff8c00;
+        }
+
+        /* ── Navigation ── */
+        nav {
+            background: rgba(0,0,0,.92); backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255,140,0,.2);
+        }
+        .nav-link {
+            position: relative; padding: 8px 14px; transition: all .3s; white-space: nowrap;
+        }
+        .nav-link::after {
+            content: ''; position: absolute; bottom: 0; left: 50%; width: 0; height: 3px;
+            background: linear-gradient(90deg, #ff8c00, #ffd700);
+            transform: translateX(-50%); transition: width .3s;
+        }
+        .nav-link:hover::after { width: 80%; }
+        .nav-link:hover { color: #ff8c00; }
+
+        /* ── Hamburger ── */
+        .hamburger { display: none; flex-direction: column; gap: 5px; cursor: pointer; padding: 4px; }
+        .hamburger span {
+            display: block; width: 25px; height: 2px;
+            background: #fff; border-radius: 2px; transition: all .3s ease;
+        }
+        .hamburger.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+        .hamburger.open span:nth-child(2) { opacity: 0; }
+        .hamburger.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+        /* Mobile Menu */
+        .mobile-menu {
+            display: none; flex-direction: column;
+            background: rgba(0,0,0,.97); backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255,140,0,.2);
+            padding: 16px 24px 20px;
+            position: absolute; width: 100%; top: 100%; left: 0; z-index: 100;
+        }
+        .mobile-menu.open { display: flex; }
+        .mobile-menu a, .mobile-menu button {
+            padding: 12px 0; font-weight: 600; color: #fff;
+            border-bottom: 1px solid rgba(255,255,255,.06);
+            text-decoration: none; font-size: 15px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .mobile-menu a:hover { color: #ff8c00; }
+        .mobile-menu .mobile-ctas { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; padding-top: 4px; border: none; }
+
+        /* ── Stats ── */
+        .stat-box {
+            background: rgba(255,140,0,.1); border: 2px solid rgba(255,140,0,.3);
+            border-radius: 20px; padding: 18px; text-align: center; transition: all .5s;
+        }
+        .stat-box:hover {
+            transform: translateY(-5px); border-color: #ff8c00;
+            background: rgba(255,140,0,.2); box-shadow: 0 15px 30px rgba(255,140,0,.4);
+        }
+        .stat-number {
+            font-size: 32px; font-weight: 800;
+            background: linear-gradient(135deg, #ff8c00, #ffd700);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        /* ── Icon 3D ── */
+        .icon-3d {
+            width: 68px; height: 68px;
+            background: linear-gradient(135deg, rgba(255,140,0,.2), rgba(255,165,0,.2));
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 26px; color: #ff8c00; transition: all .4s;
+            border: 2px solid rgba(255,140,0,.4);
+            box-shadow: inset 0 2px 10px rgba(0,0,0,.3), 0 5px 20px rgba(255,140,0,.3);
+            flex-shrink: 0;
+        }
+        .icon-3d:hover { transform: translateY(-8px) rotateY(360deg); }
+
+        /* ── Input ── */
+        input, select, textarea {
+            background: rgba(255,255,255,.05); border: 2px solid rgba(255,140,0,.2);
+            border-radius: 12px; padding: 12px 18px; color: #fff; font-size: 14px;
+            transition: all .3s; box-shadow: inset 0 2px 4px rgba(0,0,0,.3); width: 100%;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none; border-color: #ff8c00; background: rgba(255,140,0,.1);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,.3), 0 0 20px rgba(255,140,0,.3);
+            transform: translateY(-2px);
+        }
+        select option { background: #111; }
+
+        /* ── Modal ── */
+        .modal-3d {
+            display: none; position: fixed; z-index: 2000;
+            left: 0; top: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,.85); backdrop-filter: blur(10px);
+            overflow-y: auto;
+        }
+        .modal-content-3d {
+            background: linear-gradient(135deg, rgba(20,20,30,.97), rgba(30,20,20,.97));
+            margin: 5% auto; padding: 36px 30px;
+            border-radius: 28px; max-width: 560px; width: 92%;
+            animation: modalSlideIn .4s ease;
+            border: 2px solid rgba(255,140,0,.3);
+            box-shadow: 0 20px 60px rgba(0,0,0,.5), 0 0 40px rgba(255,140,0,.15);
+        }
+        @keyframes modalSlideIn {
+            from { opacity:0; transform:translateY(-40px); }
+            to   { opacity:1; transform:translateY(0); }
+        }
+
+        /* ── Price Badge ── */
+        .price-badge {
+            background: linear-gradient(135deg, #ff8c00, #ffa500);
+            padding: 8px 20px; border-radius: 25px; font-weight: 700; font-size: 16px;
+            display: inline-block;
+            box-shadow: 0 10px 25px rgba(255,140,0,.4), inset 0 1px 0 rgba(255,255,255,.3);
+        }
+
+        /* ── Premium Badge ── */
+        .premium-badge {
+            background: linear-gradient(135deg, #ffd700, #ffed4e); color: #000;
+            padding: 7px 18px; border-radius: 25px; font-weight: 700; font-size: 12px;
+            box-shadow: 0 5px 15px rgba(255,215,0,.5);
+            animation: pulse 2s ease-in-out infinite;
+        }
+        @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+
+        /* ── Text 3D ── */
+        .text-3d {
+            text-shadow: 2px 2px 0 #555, 4px 4px 0 #444, 6px 6px 0 #333, 8px 8px 10px rgba(0,0,0,.5);
+        }
+
+        /* ── Testimonial ── */
+        .testimonial-3d {
+            background: rgba(30,30,40,.8); backdrop-filter: blur(10px);
+            border-radius: 24px; padding: 28px;
+            border: 1px solid rgba(255,140,0,.2); transition: all .4s;
+        }
+        .testimonial-3d:hover {
+            transform: scale(1.03);
+            box-shadow: 0 20px 50px rgba(255,140,0,.3); border-color: #ff8c00;
+        }
+
+        /* ── Floating Buttons ── */
+        .floating-btns {
+            position: fixed; bottom: 24px; right: 20px;
+            display: flex; flex-direction: column; gap: 12px; z-index: 9999;
+        }
+        .float-btn {
+            width: 56px; height: 56px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px; color: #fff; text-decoration: none;
+            box-shadow: 0 6px 24px rgba(0,0,0,.4);
+            transition: transform .3s cubic-bezier(.175,.885,.32,1.275), box-shadow .3s;
+            position: relative;
+        }
+        .float-btn:hover { transform: scale(1.15) translateY(-4px); box-shadow: 0 12px 36px rgba(0,0,0,.5); }
+        .float-btn-wa {
+            background: linear-gradient(135deg, #25D366, #128C7E);
+            animation: floatPulse 2.5s ease-in-out infinite;
+        }
+        .float-btn-call {
+            background: linear-gradient(135deg, #ff8c00, #ffa500);
+            animation: floatPulse 2.5s ease-in-out infinite .6s;
+        }
+        @keyframes floatPulse {
+            0%,100% { box-shadow: 0 6px 24px rgba(0,0,0,.4), 0 0 0 0 rgba(255,255,255,.25); }
+            50%      { box-shadow: 0 6px 24px rgba(0,0,0,.4), 0 0 0 10px rgba(255,255,255,0); }
+        }
+        .float-btn::after {
+            content: attr(data-tooltip); position: absolute; right: 66px;
+            background: rgba(10,10,20,.96); color: #fff;
+            padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
+            white-space: nowrap; opacity: 0; pointer-events: none;
+            transition: opacity .2s; border: 1px solid rgba(255,140,0,.3);
+        }
+        .float-btn:hover::after { opacity: 1; }
+        .float-btn .wa-svg-float { width: 26px; height: 26px; fill: #fff; }
+
+        /* ── WA CTA Bar ── */
+        .wa-cta-bar {
+            background: linear-gradient(135deg, rgba(37,211,102,.12), rgba(18,140,126,.12));
+            border: 1px solid rgba(37,211,102,.3); border-radius: 18px;
+            padding: 24px 30px; display: flex; align-items: center;
+            justify-content: space-between; gap: 16px; flex-wrap: wrap;
+        }
+
+        /* ── Particle Glow ── */
+        .particle-glow {
+            position: absolute; width: 4px; height: 4px;
+            background: rgba(255,165,0,.8); border-radius: 50%;
+            pointer-events: none; animation: particleFloat 3s ease-in-out infinite;
+        }
+        @keyframes particleFloat {
+            0%,100% { transform: translateY(0) translateX(0); opacity:0; }
+            50%      { opacity:1; }
+            100%     { transform: translateY(-150px) translateX(50px); opacity:0; }
+        }
+
+        /* ═══════════════════════════════════════
+           RESPONSIVE STYLES
+        ═══════════════════════════════════════ */
+
+        /* ── Desktop (1200px+) ── */
+        @media (min-width: 1200px) {
+            .hero-heading { font-size: 5rem; }
+        }
+
+        /* ── Tablet (768px – 1199px) ── */
+        @media (max-width: 1199px) and (min-width: 768px) {
+            .car-3d-container { width: 420px; height: 420px; right: 20px; }
+            .platform-3d, .platform-grid { width: 340px; height: 340px; }
+            .car-info-badge { bottom: 40px; right: 30px; padding: 16px; }
+            .hero-heading { font-size: 3.5rem !important; }
+        }
+
+        /* ── Mobile & Tablet nav ── */
+        @media (max-width: 900px) {
+            .nav-desktop-links { display: none !important; }
+            .nav-desktop-btns  { display: none !important; }
+            .hamburger { display: flex; }
+        }
+
+        /* ── Mobile (< 768px) ── */
+        @media (max-width: 767px) {
+
+            /* hero */
+            .hero-section { padding-top: 80px; padding-bottom: 60px; }
+            .hero-grid { display: block !important; }
+            .hero-heading { font-size: 2.4rem !important; line-height: 1.2 !important; }
+            .hero-3d-col { display: none !important; }
+            .hero-badge { font-size: 10px; padding: 5px 14px; }
+            .hero-para { font-size: 15px !important; }
+
+            /* stats */
+            .stats-grid { grid-template-columns: repeat(3,1fr) !important; gap: 8px !important; }
+            .stat-number { font-size: 24px; }
+            .stat-box { padding: 12px 8px; }
+            .stat-box div:last-child { font-size: 10px; }
+
+            /* hero buttons */
+            .hero-btns { flex-direction: column !important; gap: 10px !important; }
+            .hero-btns a, .hero-btns button { width: 100%; justify-content: center; font-size: 14px; padding: 13px 20px; }
+
+            /* quick booking bar */
+            .booking-bar-form { grid-template-columns: 1fr !important; }
+            .booking-section { position: static !important; padding: 14px 0; }
+
+            /* sections */
+            section { padding-top: 48px !important; padding-bottom: 48px !important; }
+            .section-heading { font-size: 2rem !important; }
+
+            /* services grid */
+            .services-grid { grid-template-columns: 1fr 1fr !important; gap: 14px !important; }
+            .card-3d { padding: 20px; }
+            .icon-3d { width: 52px; height: 52px; font-size: 20px; }
+
+            /* fleet grid */
+            .fleet-grid { grid-template-columns: 1fr !important; }
+
+            /* pricing grid */
+            .pricing-grid { grid-template-columns: 1fr !important; }
+
+            /* reviews grid */
+            .reviews-grid { grid-template-columns: 1fr !important; }
+
+            /* contact grid */
+            .contact-grid { grid-template-columns: 1fr !important; }
+
+            /* footer */
+            .footer-grid { grid-template-columns: 1fr 1fr !important; gap: 24px; }
+
+            /* WA CTA bar */
+            .wa-cta-bar { flex-direction: column; text-align: center; padding: 20px; }
+            .wa-cta-btns { width: 100%; }
+            .wa-cta-btns a { width: 100%; justify-content: center; }
+
+            /* floating btns — smaller on mobile */
+            .float-btn { width: 50px; height: 50px; font-size: 22px; }
+            .float-btn::after { display: none; }
+
+            /* modal */
+            .modal-content-3d { margin: 10% auto; padding: 24px 18px; width: 95%; }
+
+            /* car info badge */
+            .car-info-badge { display: none; }
+        }
+
+        /* ── Small Mobile (< 400px) ── */
+        @media (max-width: 400px) {
+            .hero-heading { font-size: 2rem !important; }
+            .services-grid { grid-template-columns: 1fr !important; }
+            .footer-grid  { grid-template-columns: 1fr !important; }
+            .stats-grid { grid-template-columns: 1fr 1fr !important; }
+        }
+
+        /* ── Tablet (768 – 1024) specific ── */
+        @media (min-width: 768px) and (max-width: 1024px) {
+            .services-grid  { grid-template-columns: repeat(2,1fr) !important; }
+            .fleet-grid     { grid-template-columns: repeat(2,1fr) !important; }
+            .reviews-grid   { grid-template-columns: repeat(2,1fr) !important; }
+            .pricing-grid   { grid-template-columns: repeat(3,1fr) !important; }
+            .footer-grid    { grid-template-columns: repeat(2,1fr) !important; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="particle-canvas"></canvas>
+
+    <!-- ══ Floating WhatsApp & Call ══ -->
+    <div class="floating-btns">
+        <a href="https://wa.me/919119701667?text=Hello%2C%20I%20want%20to%20book%20a%20cab%20from%20The%20Noida%20Cabs"
+           target="_blank" class="float-btn float-btn-wa" data-tooltip="Chat on WhatsApp">
+            <!-- Official WhatsApp SVG -->
+            <svg class="wa-svg-float" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+                <path d="M16 2C8.268 2 2 8.268 2 16c0 2.52.658 4.882 1.808 6.932L2 30l7.274-1.776A13.915 13.915 0 0 0 16 30c7.732 0 14-6.268 14-14S23.732 2 16 2zm0 25.4a11.37 11.37 0 0 1-5.804-1.592l-.416-.248-4.32 1.054 1.082-4.206-.272-.432A11.36 11.36 0 0 1 4.6 16C4.6 9.7 9.7 4.6 16 4.6c6.3 0 11.4 5.1 11.4 11.4 0 6.3-5.1 11.4-11.4 11.4zm6.268-8.53c-.344-.172-2.034-1.004-2.35-1.118-.316-.114-.546-.172-.776.172-.23.344-.892 1.118-1.092 1.348-.2.23-.4.258-.744.086-.344-.172-1.452-.536-2.766-1.706-1.022-.912-1.712-2.036-1.912-2.38-.2-.344-.022-.53.15-.7.154-.153.344-.4.516-.6.172-.2.23-.344.344-.574.114-.23.058-.43-.028-.602-.086-.172-.776-1.872-1.064-2.562-.28-.672-.564-.58-.776-.59-.2-.01-.43-.012-.66-.012-.23 0-.6.086-.916.43-.316.344-1.204 1.176-1.204 2.868 0 1.692 1.232 3.326 1.404 3.556.172.23 2.424 3.702 5.876 5.192.82.354 1.46.566 1.96.724.824.262 1.574.226 2.168.138.66-.1 2.034-.832 2.32-1.634.286-.802.286-1.49.2-1.634-.086-.144-.316-.23-.66-.4z"/>
+            </svg>
+        </a>
+        <a href="tel:+919119701667" class="float-btn float-btn-call" data-tooltip="Call Now">
+            <i class="fas fa-phone"></i>
+        </a>
+    </div>
+
+    <div class="content-wrapper">
+
+        <!-- ══ Navigation ══ -->
+        <nav class="sticky top-0 z-50" style="position:relative;">
+            <div class="container mx-auto px-5 py-4">
+                <div class="flex justify-between items-center">
+                    <div class="text-2xl font-bold" style="font-size:clamp(1.3rem,4vw,1.8rem)">
+                        <span class="gradient-text">Noida</span><span class="text-white">Cabs</span>
+                    </div>
+
+                    <!-- Desktop Links -->
+                    <div class="nav-desktop-links flex space-x-2">
+                        <a href="#home"     class="nav-link text-white font-semibold text-sm">HOME</a>
+                        <a href="#services" class="nav-link text-white font-semibold text-sm">SERVICES</a>
+                        <a href="#fleet"    class="nav-link text-white font-semibold text-sm">FLEET</a>
+                        <a href="#pricing"  class="nav-link text-white font-semibold text-sm">PRICING</a>
+                        <a href="#reviews"  class="nav-link text-white font-semibold text-sm">REVIEWS</a>
+                        <a href="#contact"  class="nav-link text-white font-semibold text-sm">CONTACT</a>
+                    </div>
+
+                    <!-- Desktop CTA Buttons -->
+                    <div class="nav-desktop-btns flex gap-2 items-center">
+                        <a href="https://wa.me/919119701667?text=Hello%2C%20I%20want%20to%20book%20a%20cab" target="_blank"
+                           style="background:linear-gradient(135deg,#25D366,#128C7E);padding:10px 18px;border-radius:50px;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;gap:7px;text-decoration:none;box-shadow:0 4px 16px rgba(37,211,102,.4);transition:all .3s;">
+                            <svg style="width:18px;height:18px;fill:#fff;flex-shrink:0;" viewBox="0 0 32 32">
+                                <path d="M16 2C8.268 2 2 8.268 2 16c0 2.52.658 4.882 1.808 6.932L2 30l7.274-1.776A13.915 13.915 0 0 0 16 30c7.732 0 14-6.268 14-14S23.732 2 16 2zm0 25.4a11.37 11.37 0 0 1-5.804-1.592l-.416-.248-4.32 1.054 1.082-4.206-.272-.432A11.36 11.36 0 0 1 4.6 16C4.6 9.7 9.7 4.6 16 4.6c6.3 0 11.4 5.1 11.4 11.4 0 6.3-5.1 11.4-11.4 11.4zm6.268-8.53c-.344-.172-2.034-1.004-2.35-1.118-.316-.114-.546-.172-.776.172-.23.344-.892 1.118-1.092 1.348-.2.23-.4.258-.744.086-.344-.172-1.452-.536-2.766-1.706-1.022-.912-1.712-2.036-1.912-2.38-.2-.344-.022-.53.15-.7.154-.153.344-.4.516-.6.172-.2.23-.344.344-.574.114-.23.058-.43-.028-.602-.086-.172-.776-1.872-1.064-2.562-.28-.672-.564-.58-.776-.59-.2-.01-.43-.012-.66-.012-.23 0-.6.086-.916.43-.316.344-1.204 1.176-1.204 2.868 0 1.692 1.232 3.326 1.404 3.556.172.23 2.424 3.702 5.876 5.192.82.354 1.46.566 1.96.724.824.262 1.574.226 2.168.138.66-.1 2.034-.832 2.32-1.634.286-.802.286-1.49.2-1.634-.086-.144-.316-.23-.66-.4z"/>
+                            </svg>
+                            WhatsApp
+                        </a>
+                        <button onclick="openModal('bookingModal')" class="btn-3d" style="padding:10px 20px;font-size:13px;">
+                            <i class="fas fa-car"></i> Book Now
+                        </button>
+                    </div>
+
+                    <!-- Hamburger -->
+                    <div class="hamburger" id="hamburger" onclick="toggleMenu()">
+                        <span></span><span></span><span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile Menu -->
+            <div class="mobile-menu" id="mobileMenu">
+                <a href="#home"     onclick="closeMenu()"><i class="fas fa-home text-orange-400 w-5"></i> Home</a>
+                <a href="#services" onclick="closeMenu()"><i class="fas fa-concierge-bell text-orange-400 w-5"></i> Services</a>
+                <a href="#fleet"    onclick="closeMenu()"><i class="fas fa-car text-orange-400 w-5"></i> Fleet</a>
+                <a href="#pricing"  onclick="closeMenu()"><i class="fas fa-tags text-orange-400 w-5"></i> Pricing</a>
+                <a href="#reviews"  onclick="closeMenu()"><i class="fas fa-star text-orange-400 w-5"></i> Reviews</a>
+                <a href="#contact"  onclick="closeMenu()"><i class="fas fa-envelope text-orange-400 w-5"></i> Contact</a>
+                <div class="mobile-ctas">
+                    <a href="https://wa.me/919119701667?text=Hello%2C%20I%20want%20to%20book%20a%20cab" target="_blank"
+                       style="background:linear-gradient(135deg,#25D366,#128C7E);padding:12px 20px;border-radius:50px;color:#fff;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:8px;text-decoration:none;flex:1;justify-content:center;">
+                        <svg style="width:20px;height:20px;fill:#fff;" viewBox="0 0 32 32">
+                            <path d="M16 2C8.268 2 2 8.268 2 16c0 2.52.658 4.882 1.808 6.932L2 30l7.274-1.776A13.915 13.915 0 0 0 16 30c7.732 0 14-6.268 14-14S23.732 2 16 2zm0 25.4a11.37 11.37 0 0 1-5.804-1.592l-.416-.248-4.32 1.054 1.082-4.206-.272-.432A11.36 11.36 0 0 1 4.6 16C4.6 9.7 9.7 4.6 16 4.6c6.3 0 11.4 5.1 11.4 11.4 0 6.3-5.1 11.4-11.4 11.4zm6.268-8.53c-.344-.172-2.034-1.004-2.35-1.118-.316-.114-.546-.172-.776.172-.23.344-.892 1.118-1.092 1.348-.2.23-.4.258-.744.086-.344-.172-1.452-.536-2.766-1.706-1.022-.912-1.712-2.036-1.912-2.38-.2-.344-.022-.53.15-.7.154-.153.344-.4.516-.6.172-.2.23-.344.344-.574.114-.23.058-.43-.028-.602-.086-.172-.776-1.872-1.064-2.562-.28-.672-.564-.58-.776-.59-.2-.01-.43-.012-.66-.012-.23 0-.6.086-.916.43-.316.344-1.204 1.176-1.204 2.868 0 1.692 1.232 3.326 1.404 3.556.172.23 2.424 3.702 5.876 5.192.82.354 1.46.566 1.96.724.824.262 1.574.226 2.168.138.66-.1 2.034-.832 2.32-1.634.286-.802.286-1.49.2-1.634-.086-.144-.316-.23-.66-.4z"/>
+                        </svg>
+                        WhatsApp
+                    </a>
+                    <a href="tel:+919119701667"
+                       style="background:linear-gradient(135deg,#ff8c00,#ffa500);padding:12px 20px;border-radius:50px;color:#fff;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:8px;text-decoration:none;flex:1;justify-content:center;">
+                        <i class="fas fa-phone"></i> Call Now
+                    </a>
+                </div>
+            </div>
+        </nav>
+
+        <!-- ══ Hero ══ -->
+        <section id="home" class="hero-section min-h-screen flex items-center relative overflow-hidden py-20">
+            <div class="container mx-auto px-5">
+                <div class="hero-grid grid md:grid-cols-2 gap-10 items-center">
+                    <!-- Left -->
+                    <div class="relative z-10">
+                        <div class="mb-5">
+                            <span class="premium-badge hero-badge inline-block">
+                                <i class="fas fa-star mr-1"></i> 5.0 ⭐ RATED · 11 YEARS OF SERVICE
+                            </span>
+                        </div>
+                        <h1 class="hero-heading text-6xl font-black mb-5 leading-tight" style="font-size:clamp(2.2rem,6vw,4.5rem)">
+                            <span class="text-white text-3d">YOUR TRUSTED</span><br>
+                            <span class="text-white text-3d">TAXI SERVICE</span><br>
+                            <span class="text-white text-3d">IN GREATER NOIDA</span>
+                        </h1>
+                        <p class="hero-para text-lg text-gray-300 mb-8 leading-relaxed">
+                            The Noida Cabs — your trusted 11-year-old partner in Gautam Buddha Nagar, UP.
+                            Experienced drivers & well-maintained fleet for a comfortable ride.
+                        </p>
+
+                        <!-- CTA Buttons -->
+                        <div class="hero-btns flex flex-wrap gap-3 mb-10">
+                            <button onclick="openModal('bookingModal')" class="btn-3d">
+                                <i class="fas fa-calendar-check"></i> Book Your Cab
+                            </button>
+                            <a href="https://wa.me/919119701667?text=Hello%2C%20I%20want%20to%20book%20a%20cab%20from%20The%20Noida%20Cabs"
+                               target="_blank" class="btn-wa">
+                                <svg class="wa-svg" viewBox="0 0 32 32">
+                                    <path d="M16 2C8.268 2 2 8.268 2 16c0 2.52.658 4.882 1.808 6.932L2 30l7.274-1.776A13.915 13.915 0 0 0 16 30c7.732 0 14-6.268 14-14S23.732 2 16 2zm0 25.4a11.37 11.37 0 0 1-5.804-1.592l-.416-.248-4.32 1.054 1.082-4.206-.272-.432A11.36 11.36 0 0 1 4.6 16C4.6 9.7 9.7 4.6 16 4.6c6.3 0 11.4 5.1 11.4 11.4 0 6.3-5.1 11.4-11.4 11.4zm6.268-8.53c-.344-.172-2.034-1.004-2.35-1.118-.316-.114-.546-.172-.776.172-.23.344-.892 1.118-1.092 1.348-.2.23-.4.258-.744.086-.344-.172-1.452-.536-2.766-1.706-1.022-.912-1.712-2.036-1.912-2.38-.2-.344-.022-.53.15-.7.154-.153.344-.4.516-.6.172-.2.23-.344.344-.574.114-.23.058-.43-.028-.602-.086-.172-.776-1.872-1.064-2.562-.28-.672-.564-.58-.776-.59-.2-.01-.43-.012-.66-.012-.23 0-.6.086-.916.43-.316.344-1.204 1.176-1.204 2.868 0 1.692 1.232 3.326 1.404 3.556.172.23 2.424 3.702 5.876 5.192.82.354 1.46.566 1.96.724.824.262 1.574.226 2.168.138.66-.1 2.034-.832 2.32-1.634.286-.802.286-1.49.2-1.634-.086-.144-.316-.23-.66-.4z"/>
+                                </svg>
+                                WhatsApp Us
+                            </a>
+                            <a href="tel:+919119701667" class="btn-call">
+                                <i class="fas fa-phone text-orange-400"></i> 091197 01667
+                            </a>
+                        </div>
+
+                        <!-- Stats -->
+                        <div class="stats-grid grid grid-cols-3 gap-3">
+                            <div class="stat-box">
+                                <div class="stat-number" data-target="35">0</div>
+                                <div class="text-gray-400 mt-1 text-xs font-semibold">Google Reviews</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-number" data-target="11">0</div>
+                                <div class="text-gray-400 mt-1 text-xs font-semibold">Years Service</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-number" data-target="99">0</div>
+                                <div class="text-gray-400 mt-1 text-xs font-semibold">% Satisfaction</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right – 3D Car -->
+                    <div class="hero-3d-col relative hidden md:block" style="min-height:560px;">
+                        <div class="car-3d-container">
+                            <div class="platform-grid"></div>
+                            <div class="platform-3d"></div>
+                            <div class="car-3d-showcase">
+                                <div class="car-image-wrapper">
+                                    <img src="car-3d.png"
+                                         alt="Taxi Car" class="car-image-3d" id="volvoImage">
+                                </div>
+                            </div>
+                            <div class="car-info-badge">
+                                <h3 class="text-xl font-bold mb-3 gradient-text">The Noida Cabs</h3>
+                                <div class="space-y-2 text-sm">
+                                    <div class="flex items-center gap-2"><i class="fas fa-star text-orange-500"></i><span>5.0 Rating (35 Reviews)</span></div>
+                                    <div class="flex items-center gap-2"><i class="fas fa-map-marker-alt text-orange-500"></i><span>Greater Noida, UP</span></div>
+                                    <div class="flex items-center gap-2"><i class="fas fa-phone text-orange-500"></i><a href="tel:+919119701667" class="text-orange-300">091197 01667</a></div>
+                                    <div class="flex items-center gap-2"><i class="fas fa-shield-alt text-orange-500"></i><span>11 Years Trusted</span></div>
+                                </div>
+                                <div class="mt-4 pt-3 border-t border-orange-500/30">
+                                    <div class="price-badge text-center w-full">₹9/km onwards</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ══ Quick Booking Bar ══ -->
+        <section class="booking-section py-6 glass-orange" style="position:sticky;top:0;z-index:40;">
+            <div class="container mx-auto px-5">
+                <form onsubmit="quickBook(event)" class="booking-bar-form grid md:grid-cols-5 gap-3">
+                    <input type="text" placeholder="📍 Pickup Location" required>
+                    <input type="text" placeholder="📍 Drop Location" required>
+                    <input type="datetime-local" required>
+                    <select required>
+                        <option value="">🚗 Select Car</option>
+                        <option value="sedan">Economy Sedan</option>
+                        <option value="innova">Innova Crysta</option>
+                        <option value="suv">Premium SUV</option>
+                        <option value="tempo">Tempo Traveller</option>
+                    </select>
+                    <button type="submit" class="btn-3d w-full" style="justify-content:center;">
+                        <i class="fas fa-search"></i> Find Ride
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- ══ Services ══ -->
+        <section id="services" class="py-20">
+            <div class="container mx-auto px-5">
+                <div class="text-center mb-14">
+                    <h2 class="section-heading text-5xl font-black mb-3 gradient-text" style="font-size:clamp(1.8rem,5vw,3.2rem)">Our Services</h2>
+                    <p class="text-gray-400 text-lg">Reliable rides for every journey</p>
+                </div>
+                <div class="services-grid grid md:grid-cols-4 gap-6">
+                    <div class="card-3d text-center">
+                        <div class="icon-3d mx-auto mb-5"><i class="fas fa-city"></i></div>
+                        <h3 class="text-xl font-bold mb-2">Local Rides</h3>
+                        <p class="text-gray-400 text-sm">City & local transport in Greater Noida</p>
+                    </div>
+                    <div class="card-3d text-center">
+                        <div class="icon-3d mx-auto mb-5"><i class="fas fa-plane-departure"></i></div>
+                        <h3 class="text-xl font-bold mb-2">Airport Transfer</h3>
+                        <p class="text-gray-400 text-sm">Hassle-free airport pickups & drops</p>
+                    </div>
+                    <div class="card-3d text-center">
+                        <div class="icon-3d mx-auto mb-5"><i class="fas fa-route"></i></div>
+                        <h3 class="text-xl font-bold mb-2">Intercity Cabs</h3>
+                        <p class="text-gray-400 text-sm">Comfortable long-distance rides</p>
+                    </div>
+                    <div class="card-3d text-center">
+                        <div class="icon-3d mx-auto mb-5"><i class="fas fa-briefcase"></i></div>
+                        <h3 class="text-xl font-bold mb-2">Corporate</h3>
+                        <p class="text-gray-400 text-sm">Reliable business travel solutions</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ══ Fleet ══ -->
+        <section id="fleet" class="py-20 glass">
+            <div class="container mx-auto px-5">
+                <div class="text-center mb-14">
+                    <h2 class="section-heading text-5xl font-black mb-3 gradient-text" style="font-size:clamp(1.8rem,5vw,3.2rem)">Our Fleet</h2>
+                    <p class="text-gray-400 text-lg">Well-maintained vehicles for every need</p>
+                </div>
+                <div class="fleet-grid grid md:grid-cols-3 gap-7">
+
+                    <!-- Economy Sedan -->
+                    <div class="card-3d group cursor-pointer" onclick="selectCar('Economy Sedan')" style="border:2px solid rgba(255,140,0,.5);">
+                        <div class="absolute top-4 left-4 z-10"><span class="premium-badge"><i class="fas fa-crown mr-1"></i> MOST POPULAR</span></div>
+                        <div class="relative overflow-hidden rounded-xl mb-4 bg-gradient-to-br from-blue-900 to-blue-700 p-7">
+                            <div class="absolute top-3 right-3 z-10"><span class="price-badge" style="font-size:14px;padding:6px 14px;">₹9/km</span></div>
+                            <div class="text-center text-7xl mb-3">🚗</div>
+                            <div class="text-center"><p class="text-white font-bold text-sm">Swift / Dzire / Honda City</p><p class="text-xs text-gray-300">Comfortable & Affordable</p></div>
+                        </div>
+                        <h3 class="text-xl font-bold mb-1">Economy Sedan</h3>
+                        <p class="text-gray-400 mb-4 text-sm">Best value for city & intercity rides</p>
+                        <div class="grid grid-cols-2 gap-2 text-sm mb-4">
+                            <span class="flex items-center gap-1"><i class="fas fa-users text-orange-500"></i> 4 Seats</span>
+                            <span class="flex items-center gap-1"><i class="fas fa-suitcase text-orange-500"></i> 2 Bags</span>
+                            <span class="flex items-center gap-1"><i class="fas fa-cog text-orange-500"></i> Manual/Auto</span>
+                            <span class="flex items-center gap-1"><i class="fas fa-gas-pump text-orange-500"></i> CNG/Petrol</span>
+                        </div>
+                        <button onclick="selectCar('Economy Sedan')" class="btn-3d w-full" style="justify-content:center;">Book Now</button>
+                    </div>
+
+                    <!-- Innova Crysta -->
+                    <div class="card-3d group cursor-pointer" onclick="selectCar('Innova Crysta')">
+                        <div class="relative overflow-hidden rounded-xl mb-4">
+                            <div class="absolute top-3 right-3 z-10"><span class="price-badge" style="font-size:14px;padding:6px 14px;">₹14/km</span></div>
+                            <img src="https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?w=600"
+                                 alt="Innova Crysta" class="w-full h-52 object-cover transform group-hover:scale-110 transition duration-500 rounded-xl">
+                        </div>
+                        <h3 class="text-xl font-bold mb-1">Innova Crysta</h3>
+                        <p class="text-gray-400 mb-4 text-sm">Spacious & comfortable MPV</p>
+                        <div class="grid grid-cols-2 gap-2 text-sm mb-4">
+                            <span class="flex items-center gap-1"><i class="fas fa-users text-orange-500"></i> 7 Seats</span>
+                            <span class="flex items-center gap-1"><i class="fas fa-suitcase text-orange-500"></i> 4 Bags</span>
+                            <span class="flex items-center gap-1"><i class="fas fa-cog text-orange-500"></i> Automatic</span>
+                            <span class="flex items-center gap-1"><i class="fas fa-gas-pump text-orange-500"></i> Diesel</span>
+                        </div>
+                        <button onclick="selectCar('Innova Crysta')" class="btn-3d w-full" style="justify-content:center;">Book Now</button>
+                    </div>
+
+                    <!-- Tempo Traveller -->
+                    <div class="card-3d group cursor-pointer" onclick="selectCar('Tempo Traveller')">
+                        <div class="relative overflow-hidden rounded-xl mb-4">
+                            <div class="absolute top-3 left-3 z-10"><span class="px-3 py-1 bg-blue-500 rounded-full text-xs font-bold"><i class="fas fa-users mr-1"></i> GROUP</span></div>
+                            <div class="absolute top-3 right-3 z-10"><span class="price-badge" style="font-size:14px;padding:6px 14px;">₹20/km</span></div>
+                            <img src="https://images.unsplash.com/photo-1560958089-b8a1929cea89?w=600"
+                                 alt="Tempo Traveller" class="w-full h-52 object-cover transform group-hover:scale-110 transition duration-500 rounded-xl">
+                        </div>
+                        <h3 class="text-xl font-bold mb-1">Tempo Traveller</h3>
+                        <p class="text-gray-400 mb-4 text-sm">Ideal for group & family travel</p>
+                        <div class="grid grid-cols-2 gap-2 text-sm mb-4">
+                            <span class="flex items-center gap-1"><i class="fas fa-users text-orange-500"></i> 12 Seats</span>
+                            <span class="flex items-center gap-1"><i class="fas fa-suitcase text-orange-500"></i> Large Boot</span>
+                            <span class="flex items-center gap-1"><i class="fas fa-cog text-orange-500"></i> Manual</span>
+                            <span class="flex items-center gap-1"><i class="fas fa-gas-pump text-orange-500"></i> Diesel</span>
+                        </div>
+                        <button onclick="selectCar('Tempo Traveller')" class="btn-3d w-full" style="justify-content:center;">Book Now</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ══ Pricing ══ -->
+        <section id="pricing" class="py-20">
+            <div class="container mx-auto px-5">
+                <div class="text-center mb-14">
+                    <h2 class="section-heading font-black mb-3 gradient-text" style="font-size:clamp(1.8rem,5vw,3.2rem)">Transparent Pricing</h2>
+                    <p class="text-gray-400 text-lg">No hidden charges, pay only for what you use</p>
+                </div>
+                <div class="pricing-grid grid md:grid-cols-3 gap-7 max-w-4xl mx-auto">
+                    <div class="card-3d text-center">
+                        <div class="text-4xl mb-4">🚗</div>
+                        <h3 class="text-xl font-bold mb-3">Economy</h3>
+                        <div class="text-5xl font-black mb-1 gradient-text">₹9</div>
+                        <p class="text-gray-400 mb-5 text-sm">/km · Sedan</p>
+                        <ul class="space-y-2 text-left mb-6 text-sm">
+                            <li class="flex items-center gap-2"><i class="fas fa-check-circle text-green-500"></i>Swift / Dzire / Honda City</li>
+                            <li class="flex items-center gap-2"><i class="fas fa-check-circle text-green-500"></i>AC Vehicle</li>
+                            <li class="flex items-center gap-2"><i class="fas fa-check-circle text-green-500"></i>Experienced Driver</li>
+                            <li class="flex items-center gap-2"><i class="fas fa-check-circle text-green-500"></i>24/7 Support</li>
+                        </ul>
+                        <button onclick="openModal('bookingModal')" class="btn-3d w-full" style="justify-content:center;">Choose Plan</button>
+                    </div>
+                    <div class="card-3d text-center" style="border:2px solid #ff8c00;position:relative;">
+                        <div style="position:absolute;top:-16px;left:50%;transform:translateX(-50%);">
+                            <span class="premium-badge"><i class="fas fa-crown mr-1"></i> POPULAR</span>
+                        </div>
+                        <div class="text-4xl mb-4">🚐</div>
+                        <h3 class="text-xl font-bold mb-3">Comfort</h3>
+                        <div class="text-5xl font-black mb-1 gradient-text">₹14</div>
+                        <p class="text-gray-400 mb-5 text-sm">/km · Innova</p>
+                        <ul class="space-y-2 text-left mb-6 text-sm">
+                            <li class="flex items-center gap-2"><i class="fas fa-check-circle text-green-500"></i>Innova Crysta / Ertiga</li>
+                            <li class="flex items-center gap-2"><i class="fas fa-check-circle text-green-500"></i>Spacious Cabin</li>
+                            <li class="flex items-center gap-2"><i class="fas fa-check-circle text-green-500"></i>7 Seater Comfort</li>
+                            <li class="flex items-center gap-2"><i class="fas fa-check-circle text-green-500"></i>Priority Booking</li>
+                        </ul>
+                        <button onclick="openModal('bookingModal')" class="btn-3d w-full" style="justify-content:center;">Choose Plan</button>
+                    </div>
+                    <div class="card-3d text-center">
+                        <div class="text-4xl mb-4">🚌</div>
+                        <h3 class="text-xl font-bold mb-3">Group</h3>
+                        <div class="text-5xl font-black mb-1 gradient-text">₹20</div>
+                        <p class="text-gray-400 mb-5 text-sm">/km · Tempo</p>
+                        <ul class="space-y-2 text-left mb-6 text-sm">
+                            <li class="flex items-center gap-2"><i class="fas fa-check-circle text-green-500"></i>Tempo Traveller</li>
+                            <li class="flex items-center gap-2"><i class="fas fa-check-circle text-green-500"></i>12 Passenger Capacity</li>
+                            <li class="flex items-center gap-2"><i class="fas fa-check-circle text-green-500"></i>Large Luggage Space</li>
+                            <li class="flex items-center gap-2"><i class="fas fa-check-circle text-green-500"></i>AC Comfort</li>
+                        </ul>
+                        <button onclick="openModal('bookingModal')" class="btn-3d w-full" style="justify-content:center;">Choose Plan</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ══ Reviews ══ -->
+        <section id="reviews" class="py-20 glass">
+            <div class="container mx-auto px-5">
+                <div class="text-center mb-14">
+                    <h2 class="section-heading font-black mb-3 gradient-text" style="font-size:clamp(1.8rem,5vw,3.2rem)">Customer Reviews</h2>
+                    <p class="text-gray-400 text-lg">What our riders say</p>
+                </div>
+                <div class="reviews-grid grid md:grid-cols-3 gap-6">
+                    <div class="testimonial-3d">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-12 h-12 rounded-full bg-gradient-to-br from-orange-500 to-yellow-500 flex items-center justify-center font-bold">RK</div>
+                            <div><h4 class="font-bold">Rohit K.</h4><div class="text-yellow-500 text-sm">⭐⭐⭐⭐⭐</div></div>
+                        </div>
+                        <p class="text-gray-400 text-sm">"Good service. Driver was punctual and very professional. Will book again!"</p>
+                    </div>
+                    <div class="testimonial-3d">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center font-bold">AS</div>
+                            <div><h4 class="font-bold">Anjali S.</h4><div class="text-yellow-500 text-sm">⭐⭐⭐⭐⭐</div></div>
+                        </div>
+                        <p class="text-gray-400 text-sm">"Genuine service, good staff. Highly recommended for intercity travel!"</p>
+                    </div>
+                    <div class="testimonial-3d">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-12 h-12 rounded-full bg-gradient-to-br from-green-500 to-teal-500 flex items-center justify-center font-bold">PM</div>
+                            <div><h4 class="font-bold">Pradeep M.</h4><div class="text-yellow-500 text-sm">⭐⭐⭐⭐⭐</div></div>
+                        </div>
+                        <p class="text-gray-400 text-sm">"Comfortable ride, clean vehicle and cooperative driver. Great experience!"</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ══ Contact ══ -->
+        <section id="contact" class="py-20">
+            <div class="container mx-auto px-5">
+                <div class="text-center mb-14">
+                    <h2 class="section-heading font-black mb-3 gradient-text" style="font-size:clamp(1.8rem,5vw,3.2rem)">Get In Touch</h2>
+                    <p class="text-gray-400 text-lg">24/7 Support Available</p>
+                </div>
+                <div class="contact-grid grid md:grid-cols-2 gap-7 max-w-4xl mx-auto">
+                    <div class="card-3d">
+                        <h3 class="text-xl font-bold mb-5">Send Message</h3>
+                        <form onsubmit="handleContact(event)">
+                            <div class="mb-3"><input type="text" placeholder="Your Name" required></div>
+                            <div class="mb-3"><input type="email" placeholder="Email" required></div>
+                            <div class="mb-3"><input type="tel" placeholder="Phone" required></div>
+                            <div class="mb-5"><textarea placeholder="Message" rows="4" required></textarea></div>
+                            <button type="submit" class="btn-3d w-full" style="justify-content:center;">Send Message</button>
+                        </form>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="card-3d flex items-center gap-4">
+                            <div class="icon-3d"><i class="fas fa-phone"></i></div>
+                            <div>
+                                <h4 class="font-bold">Call Us</h4>
+                                <a href="tel:+919119701667" class="text-orange-400 font-bold text-lg hover:text-orange-300 transition">091197 01667</a>
+                            </div>
+                        </div>
+                        <div class="card-3d flex items-center gap-4">
+                            <div class="icon-3d" style="background:linear-gradient(135deg,rgba(37,211,102,.2),rgba(18,140,126,.2));border-color:rgba(37,211,102,.4);color:#25D366;">
+                                <svg style="width:28px;height:28px;fill:#25D366;" viewBox="0 0 32 32">
+                                    <path d="M16 2C8.268 2 2 8.268 2 16c0 2.52.658 4.882 1.808 6.932L2 30l7.274-1.776A13.915 13.915 0 0 0 16 30c7.732 0 14-6.268 14-14S23.732 2 16 2zm0 25.4a11.37 11.37 0 0 1-5.804-1.592l-.416-.248-4.32 1.054 1.082-4.206-.272-.432A11.36 11.36 0 0 1 4.6 16C4.6 9.7 9.7 4.6 16 4.6c6.3 0 11.4 5.1 11.4 11.4 0 6.3-5.1 11.4-11.4 11.4zm6.268-8.53c-.344-.172-2.034-1.004-2.35-1.118-.316-.114-.546-.172-.776.172-.23.344-.892 1.118-1.092 1.348-.2.23-.4.258-.744.086-.344-.172-1.452-.536-2.766-1.706-1.022-.912-1.712-2.036-1.912-2.38-.2-.344-.022-.53.15-.7.154-.153.344-.4.516-.6.172-.2.23-.344.344-.574.114-.23.058-.43-.028-.602-.086-.172-.776-1.872-1.064-2.562-.28-.672-.564-.58-.776-.59-.2-.01-.43-.012-.66-.012-.23 0-.6.086-.916.43-.316.344-1.204 1.176-1.204 2.868 0 1.692 1.232 3.326 1.404 3.556.172.23 2.424 3.702 5.876 5.192.82.354 1.46.566 1.96.724.824.262 1.574.226 2.168.138.66-.1 2.034-.832 2.32-1.634.286-.802.286-1.49.2-1.634-.086-.144-.316-.23-.66-.4z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h4 class="font-bold">WhatsApp</h4>
+                                <a href="https://wa.me/919119701667?text=Hello%2C%20I%20want%20to%20book%20a%20cab" target="_blank" class="text-green-400 font-bold text-lg hover:text-green-300 transition">Chat with us →</a>
+                            </div>
+                        </div>
+                        <div class="card-3d flex items-center gap-4">
+                            <div class="icon-3d"><i class="fas fa-envelope"></i></div>
+                            <div><h4 class="font-bold">Email</h4><p class="text-gray-400 text-sm">thenoidacabs@gmail.com</p></div>
+                        </div>
+                        <div class="card-3d flex items-center gap-4">
+                            <div class="icon-3d"><i class="fas fa-map-marker-alt"></i></div>
+                            <div><h4 class="font-bold">Address</h4><p class="text-gray-400 text-sm">E-101, Sector 2, Patwari, Greater Noida, UP 201318</p></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ══ WhatsApp & Call CTA ══ -->
+        <section class="py-10" style="background:linear-gradient(135deg,rgba(0,0,0,.97),rgba(10,10,20,1));">
+            <div class="container mx-auto px-5">
+                <div class="wa-cta-bar">
+                    <div>
+                        <h3 class="text-xl font-black text-white mb-1">Book Your Ride Instantly!</h3>
+                        <p class="text-gray-400 text-sm">WhatsApp ya Call karein — 24/7 Available</p>
+                    </div>
+                    <div class="wa-cta-btns flex flex-wrap gap-3">
+                        <a href="https://wa.me/919119701667?text=Hello%2C%20I%20want%20to%20book%20a%20cab%20from%20The%20Noida%20Cabs" target="_blank" class="btn-wa">
+                            <svg class="wa-svg" viewBox="0 0 32 32">
+                                <path d="M16 2C8.268 2 2 8.268 2 16c0 2.52.658 4.882 1.808 6.932L2 30l7.274-1.776A13.915 13.915 0 0 0 16 30c7.732 0 14-6.268 14-14S23.732 2 16 2zm0 25.4a11.37 11.37 0 0 1-5.804-1.592l-.416-.248-4.32 1.054 1.082-4.206-.272-.432A11.36 11.36 0 0 1 4.6 16C4.6 9.7 9.7 4.6 16 4.6c6.3 0 11.4 5.1 11.4 11.4 0 6.3-5.1 11.4-11.4 11.4zm6.268-8.53c-.344-.172-2.034-1.004-2.35-1.118-.316-.114-.546-.172-.776.172-.23.344-.892 1.118-1.092 1.348-.2.23-.4.258-.744.086-.344-.172-1.452-.536-2.766-1.706-1.022-.912-1.712-2.036-1.912-2.38-.2-.344-.022-.53.15-.7.154-.153.344-.4.516-.6.172-.2.23-.344.344-.574.114-.23.058-.43-.028-.602-.086-.172-.776-1.872-1.064-2.562-.28-.672-.564-.58-.776-.59-.2-.01-.43-.012-.66-.012-.23 0-.6.086-.916.43-.316.344-1.204 1.176-1.204 2.868 0 1.692 1.232 3.326 1.404 3.556.172.23 2.424 3.702 5.876 5.192.82.354 1.46.566 1.96.724.824.262 1.574.226 2.168.138.66-.1 2.034-.832 2.32-1.634.286-.802.286-1.49.2-1.634-.086-.144-.316-.23-.66-.4z"/>
+                            </svg>
+                            WhatsApp Us
+                        </a>
+                        <a href="tel:+919119701667" class="btn-3d" style="text-decoration:none;">
+                            <i class="fas fa-phone"></i> Call Now
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ══ Footer ══ -->
+        <footer class="glass py-10">
+            <div class="container mx-auto px-5">
+                <div class="footer-grid grid md:grid-cols-4 gap-7 mb-8">
+                    <div>
+                        <h3 class="text-xl font-bold mb-3 gradient-text">The Noida Cabs</h3>
+                        <p class="text-gray-400 mb-4 text-sm">Your trusted taxi partner in Gautam Buddha Nagar, UP — 11 years of reliable service.</p>
+                        <div class="flex gap-2 flex-wrap">
+                            <a href="https://wa.me/919119701667" target="_blank"
+                               style="width:38px;height:38px;background:rgba(37,211,102,.2);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#25D366;transition:all .3s;"
+                               onmouseover="this.style.background='#25D366';this.querySelector('svg').style.fill='#fff'" 
+                               onmouseout="this.style.background='rgba(37,211,102,.2)';this.querySelector('svg').style.fill='#25D366'">
+                                <svg style="width:20px;height:20px;fill:#25D366;" viewBox="0 0 32 32">
+                                    <path d="M16 2C8.268 2 2 8.268 2 16c0 2.52.658 4.882 1.808 6.932L2 30l7.274-1.776A13.915 13.915 0 0 0 16 30c7.732 0 14-6.268 14-14S23.732 2 16 2zm0 25.4a11.37 11.37 0 0 1-5.804-1.592l-.416-.248-4.32 1.054 1.082-4.206-.272-.432A11.36 11.36 0 0 1 4.6 16C4.6 9.7 9.7 4.6 16 4.6c6.3 0 11.4 5.1 11.4 11.4 0 6.3-5.1 11.4-11.4 11.4zm6.268-8.53c-.344-.172-2.034-1.004-2.35-1.118-.316-.114-.546-.172-.776.172-.23.344-.892 1.118-1.092 1.348-.2.23-.4.258-.744.086-.344-.172-1.452-.536-2.766-1.706-1.022-.912-1.712-2.036-1.912-2.38-.2-.344-.022-.53.15-.7.154-.153.344-.4.516-.6.172-.2.23-.344.344-.574.114-.23.058-.43-.028-.602-.086-.172-.776-1.872-1.064-2.562-.28-.672-.564-.58-.776-.59-.2-.01-.43-.012-.66-.012-.23 0-.6.086-.916.43-.316.344-1.204 1.176-1.204 2.868 0 1.692 1.232 3.326 1.404 3.556.172.23 2.424 3.702 5.876 5.192.82.354 1.46.566 1.96.724.824.262 1.574.226 2.168.138.66-.1 2.034-.832 2.32-1.634.286-.802.286-1.49.2-1.634-.086-.144-.316-.23-.66-.4z"/>
+                                </svg>
+                            </a>
+                            <a href="tel:+919119701667" class="w-10 h-10 bg-orange-500/20 rounded-full flex items-center justify-center hover:bg-orange-500 transition" style="width:38px;height:38px;">
+                                <i class="fas fa-phone text-xs"></i>
+                            </a>
+                            <a href="#" class="w-10 h-10 bg-orange-500/20 rounded-full flex items-center justify-center hover:bg-orange-500 transition" style="width:38px;height:38px;">
+                                <i class="fab fa-facebook-f text-sm"></i>
+                            </a>
+                            <a href="#" class="w-10 h-10 bg-orange-500/20 rounded-full flex items-center justify-center hover:bg-orange-500 transition" style="width:38px;height:38px;">
+                                <i class="fab fa-instagram text-sm"></i>
+                            </a>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="font-bold mb-3">Links</h4>
+                        <ul class="space-y-2 text-gray-400 text-sm">
+                            <li><a href="#" class="hover:text-orange-500">About Us</a></li>
+                            <li><a href="#fleet" class="hover:text-orange-500">Our Fleet</a></li>
+                            <li><a href="#pricing" class="hover:text-orange-500">Pricing</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="font-bold mb-3">Services</h4>
+                        <ul class="space-y-2 text-gray-400 text-sm">
+                            <li><a href="#" class="hover:text-orange-500">Local Rides</a></li>
+                            <li><a href="#" class="hover:text-orange-500">Airport Transfer</a></li>
+                            <li><a href="#" class="hover:text-orange-500">Corporate</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="font-bold mb-3">Contact</h4>
+                        <ul class="space-y-2 text-sm">
+                            <li><a href="tel:+919119701667" class="text-orange-400 hover:text-orange-300">📞 091197 01667</a></li>
+                            <li><a href="https://wa.me/919119701667" target="_blank" class="text-green-400 hover:text-green-300">💬 WhatsApp</a></li>
+                            <li class="text-gray-400">📍 Greater Noida, UP</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="border-t border-white/10 pt-6 text-center text-gray-400 text-sm">
+                    <p>&copy; 2026 The Noida Cabs. All rights reserved.</p>
+                    <p class="mt-2">Made by <a href="https://vertexly-showcase.vercel.app/" target="_blank" class="text-orange-500 hover:text-orange-400 font-bold transition">Vertexly</a></p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ══ Modals ══ -->
+    <div id="bookingModal" class="modal-3d">
+        <div class="modal-content-3d">
+            <div class="flex justify-between items-center mb-5">
+                <h2 class="text-2xl font-bold gradient-text">Book Your Ride</h2>
+                <button onclick="closeModal('bookingModal')" class="text-3xl hover:text-orange-500 leading-none">&times;</button>
+            </div>
+            <form onsubmit="handleBooking(event)">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                    <input type="text" placeholder="Pickup Location" required>
+                    <input type="text" placeholder="Drop Location" required>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                    <input type="datetime-local" required>
+                    <select required>
+                        <option value="">Select Car</option>
+                        <option>Economy Sedan</option>
+                        <option>Innova Crysta</option>
+                        <option>Tempo Traveller</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+                    <input type="text" placeholder="Your Name" required>
+                    <input type="tel" placeholder="Phone Number" required>
+                </div>
+                <button type="submit" class="btn-3d w-full" style="justify-content:center;">Confirm Booking</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="loginModal" class="modal-3d">
+        <div class="modal-content-3d">
+            <div class="flex justify-between items-center mb-5">
+                <h2 class="text-2xl font-bold gradient-text">Login</h2>
+                <button onclick="closeModal('loginModal')" class="text-3xl hover:text-orange-500 leading-none">&times;</button>
+            </div>
+            <form onsubmit="handleLogin(event)">
+                <div class="mb-3"><input type="email" placeholder="Email" required></div>
+                <div class="mb-5"><input type="password" placeholder="Password" required></div>
+                <button type="submit" class="btn-3d w-full" style="justify-content:center;">Login</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="successModal" class="modal-3d">
+        <div class="modal-content-3d text-center">
+            <div class="w-16 h-16 bg-gradient-to-br from-green-400 to-green-600 rounded-full flex items-center justify-center mx-auto mb-5">
+                <i class="fas fa-check text-3xl"></i>
+            </div>
+            <h2 class="text-2xl font-bold mb-3 gradient-text">Booking Request Sent!</h2>
+            <p class="text-gray-400 mb-5 text-sm">Please confirm your ride via WhatsApp or call us directly.</p>
+            <div class="flex flex-col gap-3 mb-4">
+                <a href="https://wa.me/919119701667?text=Hello%2C%20I%20just%20submitted%20a%20booking%20on%20your%20website.%20Please%20confirm%20my%20ride." target="_blank" class="btn-wa" style="justify-content:center;width:100%;">
+                    <svg class="wa-svg" viewBox="0 0 32 32">
+                        <path d="M16 2C8.268 2 2 8.268 2 16c0 2.52.658 4.882 1.808 6.932L2 30l7.274-1.776A13.915 13.915 0 0 0 16 30c7.732 0 14-6.268 14-14S23.732 2 16 2zm0 25.4a11.37 11.37 0 0 1-5.804-1.592l-.416-.248-4.32 1.054 1.082-4.206-.272-.432A11.36 11.36 0 0 1 4.6 16C4.6 9.7 9.7 4.6 16 4.6c6.3 0 11.4 5.1 11.4 11.4 0 6.3-5.1 11.4-11.4 11.4zm6.268-8.53c-.344-.172-2.034-1.004-2.35-1.118-.316-.114-.546-.172-.776.172-.23.344-.892 1.118-1.092 1.348-.2.23-.4.258-.744.086-.344-.172-1.452-.536-2.766-1.706-1.022-.912-1.712-2.036-1.912-2.38-.2-.344-.022-.53.15-.7.154-.153.344-.4.516-.6.172-.2.23-.344.344-.574.114-.23.058-.43-.028-.602-.086-.172-.776-1.872-1.064-2.562-.28-.672-.564-.58-.776-.59-.2-.01-.43-.012-.66-.012-.23 0-.6.086-.916.43-.316.344-1.204 1.176-1.204 2.868 0 1.692 1.232 3.326 1.404 3.556.172.23 2.424 3.702 5.876 5.192.82.354 1.46.566 1.96.724.824.262 1.574.226 2.168.138.66-.1 2.034-.832 2.32-1.634.286-.802.286-1.49.2-1.634-.086-.144-.316-.23-.66-.4z"/>
+                    </svg>
+                    Confirm on WhatsApp
+                </a>
+                <a href="tel:+919119701667" class="btn-3d" style="justify-content:center;text-decoration:none;">
+                    <i class="fas fa-phone"></i> Call: 091197 01667
+                </a>
+            </div>
+            <button onclick="closeModal('successModal')" class="btn-3d w-full" style="justify-content:center;background:rgba(255,255,255,.1);box-shadow:none;">Close</button>
+        </div>
+    </div>
+
+    <script>
+        /* ── Hamburger Menu ── */
+        function toggleMenu() {
+            const menu = document.getElementById('mobileMenu');
+            const ham  = document.getElementById('hamburger');
+            menu.classList.toggle('open');
+            ham.classList.toggle('open');
+        }
+        function closeMenu() {
+            document.getElementById('mobileMenu').classList.remove('open');
+            document.getElementById('hamburger').classList.remove('open');
+        }
+
+        /* ── Three.js Particles ── */
+        const canvas   = document.getElementById('particle-canvas');
+        const scene    = new THREE.Scene();
+        const camera   = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        camera.position.z = 5;
+
+        const geometry  = new THREE.BufferGeometry();
+        const positions = new Float32Array(2000 * 3);
+        for (let i = 0; i < 2000 * 3; i++) positions[i] = (Math.random() - .5) * 100;
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const material  = new THREE.PointsMaterial({ size: .05, color: 0xff8c00, transparent: true, opacity: .6 });
+        const particles = new THREE.Points(geometry, material);
+        scene.add(particles);
+        (function animateParticles() {
+            requestAnimationFrame(animateParticles);
+            particles.rotation.y += .0005;
+            particles.rotation.x += .0003;
+            renderer.render(scene, camera);
+        })();
+
+        /* ── Counter ── */
+        function animateCounter() {
+            document.querySelectorAll('.stat-number').forEach(counter => {
+                const target = parseInt(counter.getAttribute('data-target'));
+                let current  = 0;
+                const timer  = setInterval(() => {
+                    current += target / 50;
+                    if (current >= target) {
+                        counter.textContent = target + (target < 100 ? '%' : '+');
+                        clearInterval(timer);
+                    } else {
+                        counter.textContent = Math.floor(current) + (target < 100 ? '%' : '+');
+                    }
+                }, 30);
+            });
+        }
+        const observer = new IntersectionObserver(entries => {
+            entries.forEach(e => { if (e.isIntersecting) { animateCounter(); observer.unobserve(e.target); } });
+        });
+        document.querySelectorAll('.stat-box').forEach(b => observer.observe(b));
+
+        /* ── Modals ── */
+        function openModal(id)  { document.getElementById(id).style.display = 'block'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none';  }
+        window.onclick = e => { if (e.target.classList.contains('modal-3d')) e.target.style.display = 'none'; };
+
+        /* ── Forms ── */
+        function quickBook(e)    { e.preventDefault(); openModal('bookingModal'); }
+        function handleBooking(e){ e.preventDefault(); closeModal('bookingModal'); openModal('successModal'); }
+        function handleLogin(e)  { e.preventDefault(); alert('Login feature coming soon!'); closeModal('loginModal'); }
+        function handleContact(e){ e.preventDefault(); alert('Message sent! We will contact you soon.'); e.target.reset(); }
+        function selectCar(car)  { openModal('bookingModal'); }
+        function selectPlan(p)   { openModal('bookingModal'); }
+
+        /* ── Smooth Scroll ── */
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', e => {
+                e.preventDefault();
+                const target = document.querySelector(anchor.getAttribute('href'));
+                if (target) target.scrollIntoView({ behavior: 'smooth' });
+            });
+        });
+
+        /* ── Resize ── */
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
